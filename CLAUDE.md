@@ -9,12 +9,14 @@ Personal dotfiles for an Arch Linux / Sway WM setup. All files in the repo root 
 ## Bootstrap / installation
 
 ```sh
-./bootstrap.sh
+./bootstrap.sh              # base only
+./bootstrap.sh <module>...  # opt-in, e.g. waybar nvim tmux
+./bootstrap.sh -l | -n | -h # list, dry run, help
 ```
 
-This script symlinks everything: dotfiles at repo root (`.*`) go to `$HOME/.*`, `tmux/` → `~/.tmux`, each `config/<app>/` → `~/.config/<app>`, and `claude/CLAUDE.md` → `~/.claude/CLAUDE.md` (file-level, since `~/.claude/` is mostly runtime state). Existing files are backed up as `<file>.<date>.backup` before being replaced. It also downloads Catppuccin themes for Alacritty and Btop if those tools are present.
+Opt-in by design. A bare run links only `BASE_FILES` (`.bashrc .bash_profile .inputrc .gitconfig .curlrc .wgetrc`) and enables `ssh-agent.socket` if the unit exists. Each module is linked only when named: `config/<app>/` → `~/.config/<app>`; `tmux` → `~/.tmux.conf` + `~/.tmux`; `claude` → `~/.claude/CLAUDE.md` (file-level, since `~/.claude/` is mostly runtime state). Existing files are moved to `<file>.<date>.backup`, never deleted; links already pointing into the repo are left alone, so re-running is safe. No network access: themes are committed, not downloaded.
 
-To re-run after adding new files, just re-run `bootstrap.sh` — it handles existing symlinks cleanly.
+A new `config/<app>/` directory is a module automatically. A module that needs a non-standard target goes in `EXTRA_MODULES` plus a `case` branch in `__module`.
 
 ## Repository layout
 

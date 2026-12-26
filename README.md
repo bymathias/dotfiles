@@ -11,10 +11,13 @@ See [REQUIREMENTS.md](REQUIREMENTS.md).
 ```sh
 git clone https://github.com/bymathias/dotfiles.git ~/.dotfiles
 cd ~/.dotfiles
-./bootstrap.sh
+./bootstrap.sh              # base: .bashrc, .bash_profile, .inputrc, .gitconfig, .curlrc, .wgetrc
+./bootstrap.sh waybar nvim  # one module at a time: config/<name> -> ~/.config/<name>
+./bootstrap.sh -l           # list modules and what is linked
+./bootstrap.sh -n foot      # dry run
 ```
 
-Symlinks all dotfiles into `$HOME`. Re-run at any time to pick up new files — existing files are backed up as `<file>.<date>.backup`.
+Nothing is linked unless asked for. Existing files are moved to `<file>.<date>.backup`, never deleted; re-running is safe.
 
 ## Usage
 
