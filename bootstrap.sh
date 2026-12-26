@@ -1,108 +1,154 @@
 #!/usr/bin/env bash
-# shellcheck source=/dev/null
 #
-# Install, update and remove .dotfiles
+# Symlink .dotfiles into $HOME, one piece at a time.
 # url: https://github.com/bymathias/dotfiles
+#
+#   ./bootstrap.sh                 base: shell, readline, git, curl, wget
+#   ./bootstrap.sh waybar nvim     base is not touched; links ~/.config/waybar, ~/.config/nvim
+#   ./bootstrap.sh -l              list available modules and their state
+#   ./bootstrap.sh -n foot         dry run: show what would happen
+#
+# Existing real files/dirs are moved to <name>.<date>.backup, never deleted.
+# Re-running is safe: links that already point here are left alone.
 #
 set -euo pipefail
 
-DOT_HOME="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+DOT_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOT_BACKUP="$(date +'%Y-%m-%d').backup"
-declare -a DOT_SYMLINKS
+DRY_RUN=0
 
-DOT_FOLDERS=("tmux")
+# Files linked by a bare ./bootstrap.sh
+BASE_FILES=(.bashrc .bash_profile .inputrc .gitconfig .curlrc .wgetrc)
 
-mapfile -t DOT_FILES < <(
-    find "$DOT_HOME" -maxdepth 1 -type f -name '.*' \
-        -not -name '.gitignore' \
-        -exec basename {} \;
-    )
-
-mapfile -t DIR_CONFIG < <(
-    find "$DOT_HOME/config" -maxdepth 1 -type d -not -path "$DOT_HOME/config" \
-        -exec sh -c 'echo "config/$(basename "$1")"' _ {} \;
-    )
-
-DOT_SYMLINKS+=("${DOT_FILES[@]}" "${DOT_FOLDERS[@]}" "${DIR_CONFIG[@]}")
-
-#printf '%s\n' "${DOT_SYMLINKS[@]}"
+# Modules that are not a plain config/<name> -> ~/.config/<name>
+EXTRA_MODULES=(tmux claude)
 
 # ============================================================= #
-#   HELPER FUNCTIONS
+#   HELPERS
 # ============================================================= #
 
-# Print output underlined
-__log_info() {
-    printf "[i] \\e[0;4m%s\\e[0m\\n" "$1"
+__log_info() { printf '[i] \e[0;4m%s\e[0m\n' "$1"; }
+__log_warn() { printf '[!] %s\n' "$1" >&2; }
+__cmd()      { command -v "$1" >/dev/null 2>&1; }
+
+__run() {
+    if (( DRY_RUN )); then printf '    would run: %s\n' "$*"; else "$@"; fi
 }
 
-# Check if command exists
-__cmd() {
-  command -v "$1" > /dev/null 2>&1
-  return $?
+# __link <source relative to repo> <target relative to $HOME>
+__link() {
+    local src="$DOT_HOME/$1" dst="$HOME/$2" bak
+
+    [[ -e "$src" ]] || { __log_warn "missing in repo: $1"; return 1; }
+
+    if [[ -L "$dst" && "$(readlink "$dst")" == "$src" ]]; then
+        printf '    ok   ~/%s\n' "$2"
+        return 0
+    fi
+
+    __run mkdir -p "$(dirname "$dst")"
+
+    if [[ -L "$dst" ]]; then
+        __run rm "$dst"
+    elif [[ -e "$dst" ]]; then
+        bak="$dst.$DOT_BACKUP"
+        [[ -e "$bak" ]] && bak="$dst.$(date +'%Y-%m-%d_%H%M%S').backup"
+        __run mv "$dst" "$bak"
+    fi
+
+    __run ln -sv "$src" "$dst"
 }
 
-# Remove symlink and move/backup files/directories
-__move() {
-    local path="$1"
+__modules() {
+    local d
+    for d in "$DOT_HOME"/config/*/; do basename "$d"; done
+    printf '%s\n' "${EXTRA_MODULES[@]}"
+}
 
-    if [[ -h "$path" ]]; then
-        rm "$path"
-    elif [[ -f "$path" ]] || [[ -d "$path" ]]; then
-        mv "$path" "$path.$DOT_BACKUP"
+__state() {
+    local dst="$HOME/$1"
+    if [[ -L "$dst" && "$(readlink "$dst")" == "$DOT_HOME/$2" ]]; then echo linked
+    elif [[ -e "$dst" ]]; then echo "local file"
+    else echo -; fi
+}
+
+__usage() {
+    sed -n '3,13s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+}
+
+# ============================================================= #
+#   BASE AND MODULES
+# ============================================================= #
+
+__base() {
+    local f
+    __log_info "Base"
+    for f in "${BASE_FILES[@]}"; do __link "$f" "$f"; done
+
+    # One ssh-agent per login; SSH_AUTH_SOCK is set in bash/config.bash
+    if __cmd systemctl && systemctl --user cat ssh-agent.socket >/dev/null 2>&1; then
+        if systemctl --user is-enabled --quiet ssh-agent.socket; then
+            printf '    ok   ssh-agent.socket enabled\n'
+        else
+            __run systemctl --user enable --now ssh-agent.socket
+        fi
+    else
+        __log_warn "no ssh-agent.socket user unit; skipped"
     fi
 }
 
-# Symlink files from '~/.dotfiles' to '$HOME'
-__symlink() {
-    local dist="$HOME/$2"
+__module() {
+    local name="$1"
+    __log_info "$name"
+    case "$name" in
+        tmux)
+            __link .tmux.conf .tmux.conf
+            __link tmux .tmux
+            ;;
+        claude)
+            __link claude/CLAUDE.md .claude/CLAUDE.md
+            ;;
+        *)
+            if [[ -d "$DOT_HOME/config/$name" ]]; then
+                __link "config/$name" ".config/$name"
+            else
+                __log_warn "unknown module: $name (try -l)"
+                return 1
+            fi
+            ;;
+    esac
+}
 
-    __move "$dist" && \
-        ln -sv "$DOT_HOME/$1" "$dist"
-    }
+__list() {
+    local m
+    printf '%-10s %s\n' base "$(__state .bashrc .bashrc)"
+    while read -r m; do
+        case "$m" in
+            tmux)   printf '%-10s %s\n' "$m" "$(__state .tmux tmux)" ;;
+            claude) printf '%-10s %s\n' "$m" "$(__state .claude/CLAUDE.md claude/CLAUDE.md)" ;;
+            *)      printf '%-10s %s\n' "$m" "$(__state ".config/$m" "config/$m")" ;;
+        esac
+    done < <(__modules)
+}
 
 # ============================================================= #
-#   MAIN FUNCTION
+#   MAIN
 # ============================================================= #
 
-__log_info "Symlink .dotfiles"
-for file in "${DOT_SYMLINKS[@]}"; do
-    [[ "$file" != .* ]] && dist=".$file" || dist="$file"
-    __symlink "$file" "$dist"
-    unset file dist
+while getopts ':nlh' opt; do
+    case "$opt" in
+        n) DRY_RUN=1 ;;
+        l) __list; exit 0 ;;
+        h) __usage; exit 0 ;;
+        *) __usage; exit 1 ;;
+    esac
 done
+shift $((OPTIND - 1))
 
-if __cmd "alacritty"; then
-    DIR_ALACRITTY_THEME="$DOT_HOME/config/alacritty/themes"
-    __log_info "Install/Update Alacritty themes"
-    rm -v "$DIR_ALACRITTY_THEME" && mkdir -p "$DIR_ALACRITTY_THEME"
-
-    for i in latte frappe macchiato mocha; do
-        curl -LO \
-            --output-dir "$DIR_ALACRITTY_THEME" \
-            https://github.com/catppuccin/alacritty/raw/main/catppuccin-${i}.toml
-    done
-fi
-
-if __cmd "claude"; then
-    __log_info "Symlink Claude Code config"
-    mkdir -p "$HOME/.claude"
-    __symlink "claude/CLAUDE.md" ".claude/CLAUDE.md"
-fi
-
-if __cmd "ssh-agent" && __cmd "systemctl"; then
-    __log_info "Enable ssh-agent user socket"
-    systemctl --user enable --now ssh-agent.socket
-fi
-
-if __cmd "btop"; then
-    DIR_BTOP_THEME="$DOT_HOME/config/btop/themes"
-    __log_info "Install/Update Btop themes"
-    rm -v "$DIR_BTOP_THEME" && mkdir -p "$DIR_BTOP_THEME"
-
-    for i in latte frappe macchiato mocha; do
-        curl -LO \
-            --output-dir "$DIR_BTOP_THEME" \
-            https://raw.githubusercontent.com/catppuccin/btop/main/themes/catppuccin_${i}.theme
-    done
+if (( $# == 0 )); then
+    __base
+else
+    rc=0
+    for m in "$@"; do __module "$m" || rc=1; done
+    exit "$rc"
 fi
