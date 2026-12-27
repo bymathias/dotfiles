@@ -46,6 +46,10 @@ environment {
 
 layout {
     gaps 8
+    // Default ring is 4px; thinner, still visible on the OLED at scale 1.5
+    focus-ring {
+        width 2
+    }
 }
 
 prefer-no-csd
