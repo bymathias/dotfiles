@@ -19,6 +19,11 @@
   color: @text-primary;
 }
 
+/* Keep modules off the screen edges; 8px matches niri's window gaps */
+window#waybar > box {
+  padding: 0 8px;
+}
+
 /* Workspaces
  * GTK styles buttons on its own: a min-height that pushes the label
  * off-centre in a 30px bar, and an inset box-shadow (the "top line")
