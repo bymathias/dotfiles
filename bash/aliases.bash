@@ -37,7 +37,7 @@ alias weather='wttr'
 
 # Tmux
 
-alias tx='tmux -q has-session && tmux attach-session -d || tmux new-session -s$USER'
+alias tx='tmux new-session -AD -s "$USER"'
 alias tn='tmux new-session -s'
 alias ta='tmux attach-session -t'
 alias tl='tmux list-session'
