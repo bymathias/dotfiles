@@ -1,8 +1,10 @@
 // -*- mode: jsonc -*-
 {
     "position": "top",
+    "layer": "top",
     "height": 30,
     "spacing": 0,
+    "reload_style_on_change": true,
 
     "modules-left": [
         "niri/workspaces",
@@ -24,10 +26,17 @@
     ],
 
     "niri/workspaces": {
+        // Per monitor by default; each output shows only its own workspaces
         "format": "{index}",
     },
     "niri/window": {
         "max-length": 80,
+        "separate-outputs": true,   // title of the focused window on *this* monitor
+        "rewrite": {
+            "(.*) — Mozilla Firefox": "󰈹  $1",
+            "(.*) - Chromium": "󰊯  $1",
+            "(.*) - Thunderbird": "󰇮  $1",
+        },
     },
 
     "custom/updates": {
