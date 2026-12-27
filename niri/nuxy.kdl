@@ -1,0 +1,62 @@
+// Machine-specific settings for nuxy (Vivobook S5406SA).
+// Included at the end of config.kdl, so everything here overrides niri's defaults.
+
+input {
+    keyboard {
+        xkb {
+            layout "us"
+            // French accents on a US board — pick one:
+            // variant "intl"            // dead keys: ' then e gives é
+            // options "compose:ralt"    // Right Alt is Compose: Compose ' e gives é
+        }
+        repeat-delay 400
+        repeat-rate 40
+    }
+    // "ASCP1200:00 093A:3016 Touchpad"
+    touchpad {
+        tap
+        dwt
+        natural-scroll
+        accel-profile "adaptive"
+        scroll-method "two-finger"
+    }
+    focus-follows-mouse max-scroll-amount="0%"
+}
+
+// Internal panel. Name, modes and scale verified against this machine.
+output "eDP-1" {
+    mode "2880x1800@120.000"    // the only other mode is "2880x1800@60.001" — exact string
+    scale 1.5
+    position x=0 y=0
+    // VRR: leave unset. The panel supports it, but it flickers on OLED.
+}
+
+// HDMI when docked.
+output "HDMI-A-1" {
+    mode "1920x1080@60.000"
+    scale 1.0
+    position x=1920 y=0
+}
+
+environment {
+    ELECTRON_OZONE_PLATFORM_HINT "auto"
+    QT_QPA_PLATFORM "wayland;xcb"
+    _JAVA_AWT_WM_NONREPARENTING "1"
+}
+
+layout {
+    gaps 8
+}
+
+prefer-no-csd
+screenshot-path "~/Images/Screenshots/%Y-%m-%d_%H-%M-%S.png"
+
+binds {
+    Mod+Return hotkey-overlay-title="Terminal: foot" { spawn "foot"; }
+    Mod+E      hotkey-overlay-title="Files: Thunar" { spawn "thunar"; }
+    Mod+Alt+V  hotkey-overlay-title="Clipboard history" { spawn-sh "cliphist list | fuzzel --dmenu | cliphist decode | wl-copy"; }
+
+    // Keyboard backlight is 0-3: step by 1, not by percentage
+    XF86KbdBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "-d" "asus::kbd_backlight" "set" "+1"; }
+    XF86KbdBrightnessDown allow-when-locked=true { spawn "brightnessctl" "-d" "asus::kbd_backlight" "set" "1-"; }
+}

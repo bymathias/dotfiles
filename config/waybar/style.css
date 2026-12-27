@@ -28,7 +28,8 @@
   border-radius: 4px;
 }
 
-#workspaces button.focused {
+#workspaces button.focused,
+#workspaces button.active {
   background: @highlight;
   color: @bg-primary;
 }
@@ -82,10 +83,8 @@
 #network,
 #pulseaudio,
 #wireplumber,
-#mode,
 #tray,
 #idle_inhibitor,
-#scratchpad,
 #power-profiles-daemon,
 #mpd,
 #custom-updates,

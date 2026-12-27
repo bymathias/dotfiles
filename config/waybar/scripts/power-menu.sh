@@ -1,11 +1,13 @@
 #!/bin/bash
 
-entries="Logout\nSuspend\nReboot\nShutdown"
-selected=$(echo -e "$entries" | rofi -dmenu -p "Power Menu" | awk '{print tolower($1)}')
+entries="Lock\nLogout\nSuspend\nReboot\nShutdown"
+selected=$(echo -e "$entries" | fuzzel --dmenu --prompt "Power: " --lines 5 | awk '{print tolower($1)}')
 
 case $selected in
+    lock)
+        swaylock -f;;
     logout)
-        swaymsg exit;;
+        niri msg action quit --skip-confirmation;;
     suspend)
         systemctl suspend;;
     reboot)
