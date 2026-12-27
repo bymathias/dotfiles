@@ -21,7 +21,13 @@ DRY_RUN=0
 BASE_FILES=(.bashrc .bash_profile .inputrc .gitconfig .curlrc .wgetrc)
 
 # Modules that are not a plain config/<name> -> ~/.config/<name>
-EXTRA_MODULES=(tmux claude niri systemd)
+EXTRA_MODULES=(tmux claude)
+
+# config/<name> modules linked file by file instead of as a whole directory,
+# because ~/.config/<name> also holds local or machine state:
+#   niri     config.kdl stays local (niri's default + `include "nuxy.kdl"`)
+#   systemd  ~/.config/systemd/user also holds the enable symlinks
+FILE_MODULES=(niri systemd)
 
 # ============================================================= #
 #   HELPERS
@@ -108,24 +114,16 @@ __module() {
         claude)
             __link claude/CLAUDE.md .claude/CLAUDE.md
             ;;
-        niri)
-            # File-level: config.kdl stays local (niri's default + `include "nuxy.kdl"`)
-            __link niri/nuxy.kdl .config/niri/nuxy.kdl
-            ;;
-        systemd)
-            # File-level: ~/.config/systemd/user also holds the enable symlinks
-            local unit
-            for unit in "$DOT_HOME"/systemd/user/*.service; do
-                __link "systemd/user/${unit##*/}" ".config/systemd/user/${unit##*/}"
-            done
-            if (( ! DRY_RUN )) && __cmd systemctl; then
-                systemctl --user daemon-reload || true
-                printf '    enable with: systemctl --user enable %s\n' \
-                    "$(cd "$DOT_HOME/systemd/user" && echo *.service)"
-            fi
-            ;;
         *)
-            if [[ -d "$DOT_HOME/config/$name" ]]; then
+            if [[ " ${FILE_MODULES[*]} " == *" $name "* ]]; then
+                local f
+                while IFS= read -r f; do
+                    __link "${f#"$DOT_HOME"/}" ".${f#"$DOT_HOME"/}"
+                done < <(find "$DOT_HOME/config/$name" -type f | sort)
+                if [[ "$name" == systemd ]] && (( ! DRY_RUN )) && __cmd systemctl; then
+                    systemctl --user daemon-reload || true
+                fi
+            elif [[ -d "$DOT_HOME/config/$name" ]]; then
                 __link "config/$name" ".config/$name"
             else
                 __log_warn "unknown module: $name (try -l)"
@@ -136,14 +134,15 @@ __module() {
 }
 
 __list() {
-    local m
+    local m f
     printf '%-10s %s\n' base "$(__state .bashrc .bashrc)"
     while read -r m; do
         case "$m" in
             tmux)   printf '%-10s %s\n' "$m" "$(__state .tmux tmux)" ;;
             claude) printf '%-10s %s\n' "$m" "$(__state .claude/CLAUDE.md claude/CLAUDE.md)" ;;
-            niri)   printf '%-10s %s\n' "$m" "$(__state .config/niri/nuxy.kdl niri/nuxy.kdl)" ;;
-            systemd) printf '%-10s %s\n' "$m" "$(__state .config/systemd/user/swaybg.service systemd/user/swaybg.service)" ;;
+            niri|systemd)
+                f="$(find "$DOT_HOME/config/$m" -type f | sort | head -1)"; f="${f#"$DOT_HOME"/}"
+                printf '%-10s %s (file-level)\n' "$m" "$(__state ".$f" "$f")" ;;
             *)      printf '%-10s %s\n' "$m" "$(__state ".config/$m" "config/$m")" ;;
         esac
     done < <(__modules)
