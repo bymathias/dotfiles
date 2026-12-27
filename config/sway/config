@@ -14,7 +14,7 @@ set $right l
 set $term alacritty
 # Your preferred application launcher
 #set $menu wmenu-run
-set $menu rofi -show drun
+set $menu fuzzel
 
 ### Output configuration
 

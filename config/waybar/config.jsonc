@@ -5,10 +5,8 @@
     "spacing": 0,
 
     "modules-left": [
-        "sway/workspaces",
-        "sway/mode",
-        "sway/scratchpad",
-        "sway/window",
+        "niri/workspaces",
+        "niri/window",
     ],
 
     // "modules-center": [],
@@ -25,17 +23,10 @@
         "custom/power",
     ],
 
-    "sway/mode": {
-        "format": "<span style=\"italic\">{}</span>",
+    "niri/workspaces": {
+        "format": "{index}",
     },
-    "sway/scratchpad": {
-        "format": "{icon} {count}",
-        "show-empty": false,
-        "format-icons": ["", ""],
-        "tooltip": true,
-        "tooltip-format": "{app}: {title}",
-    },
-    "sway/window": {
+    "niri/window": {
         "max-length": 80,
     },
 
@@ -46,8 +37,9 @@
             "has-updates": "󱍷",
             "updated": "󰂪",
         },
-        "exec-if": "which waybar-module-pacman-updates",
-        "exec": "waybar-module-pacman-updates --interval-seconds 5 --network-interval-seconds 300 --no-zero-output",
+        "exec-if": "command -v checkupdates",
+        "exec": "~/.config/waybar/scripts/updates.sh",
+        "interval": 1800,
     },
 
     "group/system": {
@@ -94,7 +86,6 @@
     "tray": {
         "icon-size": 20,
         "spacing": 10,
-        "icon-theme": "Arc",
     },
 
     "custom/vpn": {
@@ -112,7 +103,7 @@
         "tooltip-format-wifi": "{essid}\n{signalStrength}% — {ipaddr}",
         "tooltip-format-ethernet": "{ifname} — {ipaddr}",
         "tooltip-format-disconnected": "Disconnected",
-        "on-click": "nm-connection-editor",
+        "on-click": "foot -e nmtui",
     },
 
     "group/utilities": {

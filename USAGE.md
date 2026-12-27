@@ -342,7 +342,7 @@ Modifier: `Super` (Mod4). Direction keys follow vim home row: `h` left, `j` down
 | --- | --- |
 | `Super+Return` | Open terminal (alacritty) |
 | `Super+Shift+q` | Kill focused window |
-| `Super+Space` | App launcher (rofi) |
+| `Super+Space` | App launcher (fuzzel) |
 | `Super+Shift+c` | Reload config |
 | `Super+Shift+e` | Exit Sway |
 

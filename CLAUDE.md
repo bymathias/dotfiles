@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Personal dotfiles for an Arch Linux / Sway WM setup. All files in the repo root and `config/` subdirectories are symlinked into `$HOME` by `bootstrap.sh`.
+Personal dotfiles for an Arch Linux / Niri setup (Sway config kept for reference). All files in the repo root and `config/` subdirectories are symlinked into `$HOME` by `bootstrap.sh`.
 
 ## Bootstrap / installation
 
@@ -14,7 +14,7 @@ Personal dotfiles for an Arch Linux / Sway WM setup. All files in the repo root 
 ./bootstrap.sh -l | -n | -h # list, dry run, help
 ```
 
-Opt-in by design. A bare run links only `BASE_FILES` (`.bashrc .bash_profile .inputrc .gitconfig .curlrc .wgetrc`) and enables `ssh-agent.socket` if the unit exists. Each module is linked only when named: `config/<app>/` → `~/.config/<app>`; `tmux` → `~/.tmux.conf` + `~/.tmux`; `claude` → `~/.claude/CLAUDE.md` (file-level, since `~/.claude/` is mostly runtime state). Existing files are moved to `<file>.<date>.backup`, never deleted; links already pointing into the repo are left alone, so re-running is safe. No network access: themes are committed, not downloaded.
+Opt-in by design. A bare run links only `BASE_FILES` (`.bashrc .bash_profile .inputrc .gitconfig .curlrc .wgetrc`) and enables `ssh-agent.socket` if the unit exists. Each module is linked only when named: `config/<app>/` → `~/.config/<app>`; `tmux` → `~/.tmux.conf` + `~/.tmux`; `claude` → `~/.claude/CLAUDE.md` (file-level, since `~/.claude/` is mostly runtime state); `niri` → `~/.config/niri/nuxy.kdl` (file-level: `config.kdl` stays local, niri's default plus `include "nuxy.kdl"`); `systemd` → each `systemd/user/*.service` into `~/.config/systemd/user/` (file-level, then enable them by hand). Existing files are moved to `<file>.<date>.backup`, never deleted; links already pointing into the repo are left alone, so re-running is safe. No network access: themes are committed, not downloaded.
 
 A new `config/<app>/` directory is a module automatically. A module that needs a non-standard target goes in `EXTRA_MODULES` plus a `case` branch in `__module`.
 
@@ -26,11 +26,13 @@ A new `config/<app>/` directory is a module automatically. A module that needs a
 | `bash/*.bash` | Modular bash config: `config`, `prompt`, `paths`, `aliases`, `functions`, `completions` |
 | `bin/` | Personal scripts added to `$PATH` via `bash/paths.bash` |
 | `config/nvim/` | Neovim config — see `config/nvim/CLAUDE.md` for full architecture |
-| `config/sway/` | Sway WM config |
-| `config/waybar/` | Waybar (status bar) config + scripts |
+| `niri/nuxy.kdl` | Niri machine settings for nuxy, included by the local `config.kdl` |
+| `systemd/user/` | User units started with the graphical session: swayidle, cliphist, udiskie, swaybg |
+| `config/sway/` | Sway WM config (legacy, not used on nuxy) |
+| `config/waybar/` | Waybar (status bar) config + scripts, niri modules |
 | `config/alacritty/` | Alacritty terminal config + Catppuccin themes |
 | `config/foot/` | Foot terminal config |
-| `config/rofi/` | Rofi launcher config + theme |
+| `config/fuzzel/` | Fuzzel launcher / dmenu (power menu, clipboard history) |
 | `config/mako/` | Mako notification daemon config |
 | `config/btop/` | Btop resource monitor config + themes |
 | `tmux/` | Tmux config; plugins managed by TPM in `tmux/plugins/` |
