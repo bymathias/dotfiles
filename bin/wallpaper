@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+
+# Script: wallpaper
+# Description: Set the swaybg wallpaper. The choice is a symlink in $XDG_STATE_HOME,
+#              so it survives reboots and no image ever enters the repo.
+# Usage:
+#   wallpaper            pick an image with fuzzel from $WALLPAPER_DIR
+#   wallpaper <file>     use that file
+#   wallpaper --clear    back to plain black
+#   wallpaper --run      start swaybg (used by swaybg.service)
+#
+# Dependencies (Arch): swaybg, fuzzel, findutils
+
+set -euo pipefail
+
+dir=${WALLPAPER_DIR:-$HOME/Images/Wallpapers}
+state=${XDG_STATE_HOME:-$HOME/.local/state}/wallpaper
+
+die() { printf 'wallpaper: %s\n' "$*" >&2; exit 1; }
+
+case ${1-} in
+  --run)
+    # Saved image if it is still readable, else solid black (OLED-friendly)
+    if [[ -r $state ]]; then
+      exec swaybg -i "$state" -m fill -c 000000
+    fi
+    exec swaybg -c 000000
+    ;;
+  --clear)
+    rm -f -- "$state"
+    ;;
+  -h|--help)
+    sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//'
+    exit 0
+    ;;
+  "")
+    [[ -d $dir ]] || die "no directory $dir (set WALLPAPER_DIR)"
+    pick=$(find -L "$dir" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \) \
+             -printf '%P\n' | sort | fuzzel --dmenu --prompt 'wallpaper ') || exit 0
+    [[ -n $pick ]] || exit 0
+    file=$dir/$pick
+    ;;
+  *)
+    file=$(realpath -- "$1")
+    ;;
+esac
+
+if [[ -n ${file-} ]]; then
+  [[ -r $file ]] || die "cannot read $file"
+  mkdir -p -- "$(dirname -- "$state")"
+  ln -sfn -- "$file" "$state"
+fi
+
+systemctl --user restart swaybg.service
