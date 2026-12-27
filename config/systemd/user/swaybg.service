@@ -1,11 +1,12 @@
 [Unit]
-Description=Background — solid black, for the OLED panel
+Description=Background: wallpaper chosen with `wallpaper`, solid black otherwise
 PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-ExecStart=/usr/bin/swaybg -c 000000
+ExecStart=%h/.dotfiles/bin/wallpaper --run
 Restart=on-failure
+RestartSec=5
 
 [Install]
 WantedBy=graphical-session.target
