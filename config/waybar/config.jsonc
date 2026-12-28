@@ -15,6 +15,7 @@
 
     "modules-right": [
         "custom/updates",
+        "custom/sync",
         "group/system",
         "group/tray",
         "custom/vpn",
@@ -50,6 +51,20 @@
         "exec-if": "command -v checkupdates",
         "exec": "~/.config/waybar/scripts/updates.sh",
         "interval": 1800,
+    },
+
+    "custom/sync": {
+        // rclone bisync timers (Documents, Images, Pictures); hidden when none are enabled
+        "format": "{icon}",
+        "return-type": "json",
+        "format-icons": {
+            "idle": "󰅠",
+            "syncing": "󰘿",
+            "failed": "󰧠",
+        },
+        "exec": "~/.config/waybar/scripts/cloud-sync.sh",
+        "on-click": "~/.config/waybar/scripts/cloud-sync.sh --now",
+        "interval": 5,
     },
 
     "group/system": {
