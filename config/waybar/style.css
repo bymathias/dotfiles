@@ -111,6 +111,7 @@ window#waybar > box {
 #power-profiles-daemon,
 #mpd,
 #custom-updates,
+#custom-sync,
 #custom-vpn,
 #bluetooth {
   background: @bg-secondary;
@@ -143,12 +144,14 @@ window#waybar > box {
 #battery.warning,
 #disk.warning,
 #temperature.critical,
-#custom-vpn.vpn-off {
+#custom-vpn.vpn-off,
+#custom-sync.syncing {
   color: @highlight;
 }
 
 #battery.critical,
-#disk.critical {
+#disk.critical,
+#custom-sync.failed {
   color: @text-primary;
   background: @border;
 }
