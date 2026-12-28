@@ -1,4 +1,4 @@
-// Machine-specific settings for nuxy (Vivobook S5406SA).
+// Machine-specific settings for nuxy.
 // Included at the end of config.kdl, so everything here overrides niri's defaults.
 
 input {
@@ -12,7 +12,6 @@ input {
         repeat-delay 400
         repeat-rate 40
     }
-    // "ASCP1200:00 093A:3016 Touchpad"
     touchpad {
         tap
         dwt

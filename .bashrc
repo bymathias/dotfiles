@@ -17,4 +17,4 @@ for i in config prompt paths aliases functions completions; do
 done
 
 # opencode
-export PATH=/home/bm/.opencode/bin:$PATH
+[[ -d "$HOME/.opencode/bin" ]] && PATH="$HOME/.opencode/bin:$PATH"
