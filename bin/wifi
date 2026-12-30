@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+
+# Script: wifi
+# Description: Pick a Wi-Fi network with fuzzel and connect through NetworkManager.
+#              Saved networks connect directly; new secured ones ask for the
+#              password in fuzzel's hidden mode. The password goes to nmcli on
+#              stdin, never on a command line.
+# Usage:
+#   wifi            pick a network and connect
+#   wifi --off      turn Wi-Fi off
+#   wifi --on       turn Wi-Fi on
+#
+# Dependencies (Arch): networkmanager, fuzzel; libnotify (optional, for notifications)
+
+set -euo pipefail
+
+notify() {
+  if command -v notify-send >/dev/null; then
+    notify-send -a wifi "Wi-Fi" "$*"
+  else
+    printf 'wifi: %s\n' "$*" >&2
+  fi
+}
+
+die() { notify "$*"; exit 1; }
+
+case ${1-} in
+  --off) nmcli radio wifi off; exit 0 ;;
+  --on)  nmcli radio wifi on;  exit 0 ;;
+  -h|--help)
+    sed -n '3,13p' "$0" | sed 's/^# \{0,1\}//'
+    exit 0
+    ;;
+  "") ;;
+  *) die "unknown option: $1" ;;
+esac
+
+[[ $(nmcli -g WIFI radio) == enabled ]] || nmcli radio wifi on
+
+# One line per SSID, strongest access point first. -e no: the SSID is the
+# last field, so it may contain colons without escaping.
+declare -A seen=()
+ssids=() secured=() lines=()
+while IFS=: read -r inuse signal security ssid; do
+  [[ -n $ssid && -z ${seen[$ssid]-} ]] || continue
+  seen[$ssid]=1
+  ssids+=("$ssid")
+  if [[ -n $security && $security != -- ]]; then
+    secured+=(1); lock=''
+  else
+    secured+=(0); lock=' '
+  fi
+  mark=' '
+  [[ $inuse == '*' ]] && mark='●'
+  lines+=("$(printf '%s %3s%%  %s  %s' "$mark" "$signal" "$lock" "$ssid")")
+done < <(nmcli -t -e no -f IN-USE,SIGNAL,SECURITY,SSID device wifi list --rescan auto \
+           | sort -t: -k2,2nr)
+
+(( ${#ssids[@]} )) || die "no networks found"
+
+i=$(printf '%s\n' "${lines[@]}" | fuzzel --dmenu --index --prompt 'wifi ') || exit 0
+[[ $i =~ ^[0-9]+$ ]] || exit 0
+ssid=${ssids[i]}
+
+# A saved profile (named after the SSID by default) needs no password
+saved=$(nmcli -t -f NAME connection show)
+if grep -Fxq -- "$ssid" <<<"$saved"; then
+  if nmcli connection up id "$ssid" >/dev/null 2>&1; then
+    notify "Connected to $ssid"
+  else
+    die "Could not connect to $ssid"
+  fi
+  exit 0
+fi
+
+if (( secured[i] )); then
+  pw=$(fuzzel --dmenu --password --prompt-only "$ssid password: ") || exit 0
+  [[ -n $pw ]] || exit 0
+  if printf '%s\n' "$pw" | nmcli --ask device wifi connect "$ssid" >/dev/null 2>&1; then
+    notify "Connected to $ssid"
+  else
+    # Don't keep a profile with a wrong password
+    nmcli connection delete id "$ssid" >/dev/null 2>&1 || true
+    die "Could not connect to $ssid (wrong password?)"
+  fi
+else
+  if nmcli device wifi connect "$ssid" >/dev/null 2>&1; then
+    notify "Connected to $ssid (open network)"
+  else
+    die "Could not connect to $ssid"
+  fi
+fi
