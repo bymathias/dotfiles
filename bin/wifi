@@ -2,9 +2,9 @@
 
 # Script: wifi
 # Description: Pick a Wi-Fi network with fuzzel and connect through NetworkManager.
-#              Saved networks connect directly; new secured ones ask for the
-#              password in fuzzel's hidden mode. The password goes to nmcli on
-#              stdin, never on a command line.
+#              Saved networks connect directly. New secured ones, and saved ones
+#              whose password fails, ask for it in fuzzel's hidden mode; it goes
+#              to nmcli on stdin, never on a command line.
 # Usage:
 #   wifi            pick a network and connect
 #   wifi --off      turn Wi-Fi off
@@ -62,20 +62,29 @@ i=$(printf '%s\n' "${lines[@]}" | fuzzel --dmenu --index --prompt 'wifi ') || ex
 [[ $i =~ ^[0-9]+$ ]] || exit 0
 ssid=${ssids[i]}
 
+ask_password() {
+  fuzzel --dmenu --password --prompt-only "$1" || true
+}
+
 # A saved profile (named after the SSID by default) needs no password
 saved=$(nmcli -t -f NAME connection show)
 if grep -Fxq -- "$ssid" <<<"$saved"; then
   if nmcli connection up id "$ssid" >/dev/null 2>&1; then
     notify "Connected to $ssid"
-  else
-    die "Could not connect to $ssid"
+    exit 0
   fi
-  exit 0
+  (( secured[i] )) || die "Could not connect to $ssid"
+  # Saved password missing or wrong (e.g. changed on the router): ask again,
+  # replace the broken profile with a fresh one
+  pw=$(ask_password "$ssid failed, password: ")
+  [[ -n $pw ]] || exit 0
+  nmcli connection delete id "$ssid" >/dev/null 2>&1 || true
+elif (( secured[i] )); then
+  pw=$(ask_password "$ssid password: ")
+  [[ -n $pw ]] || exit 0
 fi
 
 if (( secured[i] )); then
-  pw=$(fuzzel --dmenu --password --prompt-only "$ssid password: ") || exit 0
-  [[ -n $pw ]] || exit 0
   if printf '%s\n' "$pw" | nmcli --ask device wifi connect "$ssid" >/dev/null 2>&1; then
     notify "Connected to $ssid"
   else
