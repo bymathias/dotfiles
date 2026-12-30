@@ -127,8 +127,9 @@
         "format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
         "tooltip-format-wifi": "{essid}\n{signalStrength}% — {ipaddr}",
         "tooltip-format-ethernet": "{ifname} — {ipaddr}",
-        "tooltip-format-disconnected": "Disconnected",
-        "on-click": "foot -e nmtui",
+        "tooltip-format-disconnected": "Disconnected — click to connect",
+        "on-click": "~/.dotfiles/bin/wifi",
+        "on-click-right": "foot -e nmtui",
     },
 
     "group/utilities": {
