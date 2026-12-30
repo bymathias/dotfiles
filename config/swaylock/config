@@ -1,0 +1,32 @@
+# swaylock: lock screen (started by swayidle and the power menu)
+# Background: the image behind ~/.local/state/lockscreen, a local symlink kept
+# out of the repo:  ln -sfn /path/to/image.jpg ~/.local/state/lockscreen
+# Black (OLED-friendly) if the link is missing.
+image=~/.local/state/lockscreen
+scaling=fill
+color=000000
+
+# Catppuccin Mocha indicator
+indicator-radius=100
+inside-color=1e1e2ecc
+inside-clear-color=1e1e2ecc
+inside-ver-color=1e1e2ecc
+inside-wrong-color=1e1e2ecc
+ring-color=89b4fa
+ring-clear-color=f9e2af
+ring-ver-color=a6e3a1
+ring-wrong-color=f38ba8
+key-hl-color=a6e3a1
+bs-hl-color=f38ba8
+text-color=cdd6f4
+text-clear-color=cdd6f4
+text-ver-color=cdd6f4
+text-wrong-color=f38ba8
+line-color=00000000
+line-clear-color=00000000
+line-ver-color=00000000
+line-wrong-color=00000000
+separator-color=00000000
+
+show-failed-attempts
+ignore-empty-password

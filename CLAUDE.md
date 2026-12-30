@@ -34,6 +34,7 @@ A new `config/<app>/` directory is a module automatically. A module that needs a
 | `config/alacritty/` | Alacritty terminal config + Catppuccin themes |
 | `config/foot/` | Foot terminal config |
 | `config/fuzzel/` | Fuzzel launcher / dmenu (power menu, clipboard history) |
+| `config/swaylock/` | Swaylock lock screen: Catppuccin indicator, image from the local `~/.local/state/lockscreen` symlink |
 | `config/mako/` | Mako notification daemon config |
 | `config/btop/` | Btop resource monitor config + themes |
 | `tmux/` | Tmux config; plugins managed by TPM in `tmux/plugins/` |
