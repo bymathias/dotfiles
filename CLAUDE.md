@@ -14,7 +14,7 @@ Personal dotfiles for an Arch Linux / Niri setup (Sway config kept for reference
 ./bootstrap.sh -l | -n | -h # list, dry run, help
 ```
 
-Opt-in by design. A bare run links only `BASE_FILES` (`.bashrc .bash_profile .inputrc .gitconfig .curlrc .wgetrc`) and enables `ssh-agent.socket` if the unit exists. Each module is linked only when named: `config/<app>/` → `~/.config/<app>`; `tmux` → `~/.tmux.conf` + `~/.tmux`; `claude` → `~/.claude/CLAUDE.md` (file-level, since `~/.claude/` is mostly runtime state); modules listed in `FILE_MODULES` (`niri`, `systemd`) live under `config/` like the rest but are linked file by file, because their `~/.config/<app>` also holds local state (niri's own `config.kdl`, which only adds `include "nuxy.kdl"`; systemd's enable symlinks). Enable the units by hand after linking. Existing files are moved to `<file>.<date>.backup`, never deleted; links already pointing into the repo are left alone, so re-running is safe. No network access: themes are committed, not downloaded.
+Opt-in by design. A bare run links only `BASE_FILES` (`.bashrc .bash_profile .inputrc .gitconfig .curlrc .wgetrc`) and enables `ssh-agent.socket` if the unit exists. Each module is linked only when named: `config/<app>/` → `~/.config/<app>`; `tmux` → `~/.tmux.conf` + `~/.tmux`; `claude` → `~/.claude/CLAUDE.md` (file-level, since `~/.claude/` is mostly runtime state); modules listed in `FILE_MODULES` (`niri`, `systemd`, `opencode`) live under `config/` like the rest but are linked file by file, because their `~/.config/<app>` also holds local state (niri's own `config.kdl`, which only adds `include "nuxy.kdl"`; systemd's enable symlinks; opencode's `opencode.json` and plugin installs). Enable the units by hand after linking. Existing files are moved to `<file>.<date>.backup`, never deleted; links already pointing into the repo are left alone, so re-running is safe. No network access: themes are committed, not downloaded.
 
 A new `config/<app>/` directory is a module automatically. A module that needs a non-standard target goes in `EXTRA_MODULES` plus a `case` branch in `__module`.
 
@@ -27,6 +27,7 @@ A new `config/<app>/` directory is a module automatically. A module that needs a
 | `bin/` | Personal scripts added to `$PATH` via `bash/paths.bash` |
 | `config/nvim/` | Neovim config — see `config/nvim/CLAUDE.md` for full architecture |
 | `config/niri/nuxy.kdl` | Niri machine settings for nuxy, included by the local `config.kdl` (file-level) |
+| `config/opencode/cli.json` | OpenCode TUI settings: Catppuccin theme (file-level; credentials stay in `~/.local/share/opencode`) |
 | `config/systemd/user/` | User units started with the graphical session: swayidle, cliphist, udiskie, swaybg (file-level) |
 | `config/sway/` | Sway WM config (legacy, not used on nuxy) |
 | `config/waybar/` | Waybar (status bar) config + scripts, niri modules |

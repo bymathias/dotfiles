@@ -27,7 +27,8 @@ EXTRA_MODULES=(tmux claude)
 # because ~/.config/<name> also holds local or machine state:
 #   niri     config.kdl stays local (niri's default + `include "nuxy.kdl"`)
 #   systemd  ~/.config/systemd/user also holds the enable symlinks
-FILE_MODULES=(niri systemd)
+#   opencode ~/.config/opencode also gets opencode.json and plugin installs
+FILE_MODULES=(niri systemd opencode)
 
 # ============================================================= #
 #   HELPERS
@@ -140,10 +141,13 @@ __list() {
         case "$m" in
             tmux)   printf '%-10s %s\n' "$m" "$(__state .tmux tmux)" ;;
             claude) printf '%-10s %s\n' "$m" "$(__state .claude/CLAUDE.md claude/CLAUDE.md)" ;;
-            niri|systemd)
+            *)
+                if [[ " ${FILE_MODULES[*]} " != *" $m "* ]]; then
+                    printf '%-10s %s\n' "$m" "$(__state ".config/$m" "config/$m")"
+                    continue
+                fi
                 f="$(find "$DOT_HOME/config/$m" -type f | sort | head -1)"; f="${f#"$DOT_HOME"/}"
                 printf '%-10s %s (file-level)\n' "$m" "$(__state ".$f" "$f")" ;;
-            *)      printf '%-10s %s\n' "$m" "$(__state ".config/$m" "config/$m")" ;;
         esac
     done < <(__modules)
 }

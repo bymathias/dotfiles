@@ -14,6 +14,7 @@ cd ~/.dotfiles
 ./bootstrap.sh              # base: .bashrc, .bash_profile, .inputrc, .gitconfig, .curlrc, .wgetrc
 ./bootstrap.sh waybar nvim  # one module at a time: config/<name> -> ~/.config/<name>
 ./bootstrap.sh niri systemd # file by file: nuxy.kdl and the session user units
+./bootstrap.sh opencode     # file by file: cli.json (theme)
 ./bootstrap.sh -l           # list modules and what is linked
 ./bootstrap.sh -n foot      # dry run
 ```
